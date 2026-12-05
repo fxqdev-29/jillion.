@@ -1,0 +1,1882 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jillion</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #061827;
+    color: #e5f8ff;
+    font: 16px system-ui, sans-serif;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+}
+
+main {
+    width: min(620px, 94vw);
+    padding: 32px;
+    text-align: center;
+    background: #0b293e;
+    border: 1px solid #31566a;
+    border-radius: 24px;
+    box-shadow: 0 20px 80px #0005;
+    overflow: hidden;
+}
+
+h1 {
+    font-size: 76px;
+    letter-spacing: -6px;
+    color: #85f4df;
+    margin: 0;
+}
+
+h2 { font-size: 26px; }
+p { line-height: 1.6; }
+small, .muted { color: #9bbdcd; }
+
+button, input {
+    font: inherit;
+    border-radius: 10px;
+    padding: 14px;
+    border: 1px solid #47758a;
+}
+
+button {
+    background: #85f4df;
+    color: #082c38;
+    font-weight: 750;
+    cursor: pointer;
+    margin: 6px;
+}
+
+button:hover { filter: brightness(1.1); }
+
+button.secondary {
+    background: #153b50;
+    color: white;
+}
+
+input {
+    background: #061c2d;
+    color: white;
+    width: 100%;
+    margin: 12px 0;
+}
+
+button:focus-visible, input:focus-visible {
+    outline: 3px solid white;
+}
+
+.depth {
+    font-size: 48px;
+    font-weight: 800;
+    color: #85f4df;
+}
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    color: #a6cedd;
+}
+
+.bar {
+    height: 8px;
+    background: #25465a;
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 18px 0;
+}
+
+.fill {
+    height: 100%;
+    background: #85f4df;
+    transition: width .2s;
+}
+
+.ranks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 24px 0;
+}
+
+.tile, .result {
+    background: #ffffff09;
+    border: 1px solid #ffffff18;
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.review {
+    text-align: left;
+    border-bottom: 1px solid #31566a;
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sea {
+    height: 65px;
+    position: relative;
+    overflow: hidden;
+}
+
+.fish {
+    position: absolute;
+    animation: swim 9s linear infinite;
+    font-size: 28px;
+    top: 15px;
+}
+
+@keyframes swim {
+    from { left: 110%; }
+    to { left: -15%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+@media (max-width: 480px) {
+    main { padding: 20px; }
+    h1 { font-size: 60px; }
+}
+</style>
+</head>
+
+<body>
+
+<main>
+    <div class="sea" aria-hidden="true">
+        <span class="fish">🐟</span>
+
+        <svg width="100%" height="60"
+             viewBox="0 0 500 60"
+             preserveAspectRatio="none">
+
+            <path
+                d="M0 15 Q62 0 125 15 T250 15 T375 15 T500 15"
+                stroke="#85f4df"
+                opacity=".3"
+                fill="none">
+            </path>
+
+        </svg>
+    </div>
+
+    <div id="screen"></div>
+</main>
+
+<script>
+
+// ==========================================
+// RARITY RANKINGS
+// ==========================================
+
+const tiers = [
+    'Plankton',
+    'Too Clever',
+    'Schooler',
+    'Rare',
+    'Deep Cut',
+    'One in a Krillion'
+];
+
+const depths = [100, 200, 300, 850, 950, 1000];
+
+const colors = [
+    '#b1d5d7',
+    '#f3c689',
+    '#87d6f4',
+    '#c1a7ff',
+    '#f3a9d9',
+    '#ffe58b'
+];
+
+// ==========================================
+// ANSWER DATABASE
+// ==========================================
+
+const bank = [
+
+    // PLANKTON — 100m
+
+    [
+        'Some snack to share!',
+        'Watch out for allergies!',
+        'Service Captain',
+        'Nolke',
+        'Cross Country',
+        'Biology',
+        'Cells',
+        'Debating',
+        'Coffee',
+        'Brisbane Girls Grammar School (BGGS)',
+        'Pump Water',
+        'Pink Coffee Cup'
+    ],
+
+    // TOO CLEVER — 200m
+
+    [
+        'My friend Claire',
+        'Speaking my mind even when I’m afraid to',
+        'Wooza',
+        'Massive thank you!',
+        'Big thank you!',
+        'Dra Dra Jilly',
+        'Mascara',
+        'I’m getting emotional..',
+        'Jaw drop',
+        '2021'
+    ],
+
+    // SCHOOLER — 300m
+
+    [
+        'We know it’s not easy',
+        'Cows',
+        'Salmon',
+        'Giraffe',
+        'My cousin works at QASMT',
+        'Radadiyada',
+        'Let’s go week!',
+        'That’s amazing!',
+        'B-t dubs...',
+        '2019',
+        'Crunchies',
+        'Cadbury Favourites',
+        'Favourite Student',
+        'Any director’s notes?',
+        'Lovely long weekend'
+    ],
+
+    // RARE — 850m
+
+    [
+        'I love the neuron!',
+        'Wet n Wild',
+        'Bagel Boys',
+        '@_jilly_campbell',
+        'Jill + Lulu',
+        'Wow wow wow',
+        'Love love love',
+        'Hehehehehe',
+        'Blood donation vid',
+        'Love bracelet',
+        'Ring',
+        'Dior Saddle Bag',
+        'Bond University',
+        'UQ Engineering Day',
+        'Penny swimming',
+        'Olivia Dean',
+        'Olivia Dean Kid/Girl',
+        'Christmas lunch with fam',
+        'Sending lots of uhm birthday wishes'
+    ],
+
+    // DEEP CUT — 950m
+
+    [
+        'Dr Cate Campbell',
+        'Dr Peter Campbell',
+        'Kokoda',
+        'Is IBL the meditation one?',
+        'Dr Margie Bale',
+        'Andrew Bale',
+        'Beverley Higgens',
+        'Piggyback',
+        'The Bales',
+        'Body guard',
+        'RE (Royal Exchange)',
+        '706LJ6',
+        'Making dumplings',
+        'Picked up by friends'
+    ],
+
+    // ONE IN A KRILLION — 1000m
+
+    [
+        'Coconut',
+        'Jillandloop',
+        'Oath',
+        'Mummy love you'
+    ]
+];
+
+const all = bank.flatMap(
+    (group, tier) => group.map(
+        answer => ({ a: answer, t: tier })
+    )
+);
+
+// ==========================================
+// QUESTION DATABASE
+//
+// Answers are referenced by their names,
+// so adding new references will not break
+// the existing question mappings.
+// ==========================================
+
+const Q = [
+
+    // QUESTION 1
+
+    [
+        'Name something Jillian frequently says.',
+        [
+            'Some snack to share!',
+            'Watch out for allergies!',
+            'My friend Claire',
+            'Speaking my mind even when I’m afraid to',
+            'Wooza',
+            'Massive thank you!',
+            'Big thank you!',
+            'I’m getting emotional..',
+            'We know it’s not easy',
+            'My cousin works at QASMT',
+            'Radadiyada',
+            'Let’s go week!',
+            'That’s amazing!',
+            'B-t dubs...',
+            'I love the neuron!',
+            'Wow wow wow',
+            'Love love love',
+            'Hehehehehe',
+            'Oath',
+            'Mummy love you'
+        ]
+    ],
+
+    // QUESTION 2
+
+    [
+        'Name someone from the Jillian lore.',
+        [
+            'Nolke',
+            'My friend Claire',
+            'Dra Dra Jilly',
+            'Jill + Lulu',
+            'Olivia Dean',
+            'Olivia Dean Kid/Girl',
+            'Dr Cate Campbell',
+            'Dr Peter Campbell',
+            'Dr Margie Bale',
+            'Andrew Bale',
+            'Beverley Higgens',
+            'The Bales',
+            'Body guard'
+        ]
+    ],
+
+    // QUESTION 3
+
+    [
+        'Name an animal associated with Jillian.',
+        ['Cows', 'Salmon', 'Giraffe']
+    ],
+
+    // QUESTION 4
+
+    [
+        'Name a food associated with Jillian.',
+        [
+            'Salmon',
+            'Crunchies',
+            'Cadbury Favourites',
+            'Bagel Boys',
+            'Making dumplings',
+            'Coconut'
+        ]
+    ],
+
+    // QUESTION 5
+
+    [
+        'Name something Jillian says when excited.',
+        [
+            'Wooza',
+            'That’s amazing!',
+            'Wow wow wow',
+            'Love love love',
+            'Hehehehehe',
+            'Let’s go week!'
+        ]
+    ],
+
+    // QUESTION 6
+
+    [
+        'Name a member of Jillian’s family.',
+        [
+            'Dr Cate Campbell',
+            'Dr Peter Campbell',
+            'Dr Margie Bale',
+            'Andrew Bale',
+            'Beverley Higgens',
+            'The Bales'
+        ]
+    ],
+
+    // QUESTION 7
+
+    [
+        'Name a school-related Jillian reference.',
+        [
+            'Service Captain',
+            'Nolke',
+            'Cross Country',
+            'Biology',
+            'Cells',
+            'Debating',
+            'Brisbane Girls Grammar School (BGGS)',
+            'My cousin works at QASMT',
+            'I love the neuron!',
+            'Bond University',
+            'UQ Engineering Day',
+            'Is IBL the meditation one?',
+            'Favourite Student',
+            'Kokoda'
+        ]
+    ],
+
+    // QUESTION 8
+
+    [
+        'Name something Jillian has worn or carried.',
+        [
+            'Mascara',
+            'Love bracelet',
+            'Ring',
+            'Dior Saddle Bag',
+            'Pump Water',
+            'Pink Coffee Cup'
+        ]
+    ],
+
+    // QUESTION 9
+
+    [
+        'Name a Jillian-related social media reference.',
+        [
+            '@_jilly_campbell',
+            'Jillandloop',
+            'Blood donation vid'
+        ]
+    ],
+
+    // QUESTION 10
+
+    [
+        'Name a biology-related Jillian reference.',
+        [
+            'Biology',
+            'Cells',
+            'Cows',
+            'Salmon',
+            'Giraffe',
+            'I love the neuron!',
+            'Blood donation vid'
+        ]
+    ],
+
+    // QUESTION 11
+
+    [
+        'Name somewhere associated with Jillian.',
+        [
+            'Brisbane Girls Grammar School (BGGS)',
+            'Wet n Wild',
+            'Bagel Boys',
+            'Bond University',
+            'UQ Engineering Day',
+            'RE (Royal Exchange)',
+            'Kokoda'
+        ]
+    ],
+
+    // QUESTION 12
+
+    [
+        'Name something Jillian says when addressing a group.',
+        [
+            'Some snack to share!',
+            'Watch out for allergies!',
+            'Massive thank you!',
+            'Big thank you!',
+            'We know it’s not easy',
+            'Let’s go week!'
+        ]
+    ],
+
+    // QUESTION 13
+
+    [
+        'Name a significant year in the Jillian lore.',
+        ['2019', '2021']
+    ],
+
+    // QUESTION 14
+
+    [
+        'Name a Jillian-related activity outside the classroom.',
+        [
+            'Cross Country',
+            'Debating',
+            'Wet n Wild',
+            'Blood donation vid',
+            'UQ Engineering Day',
+            'Penny swimming',
+            'Kokoda',
+            'Piggyback',
+            'Making dumplings',
+            'Christmas lunch with fam'
+        ]
+    ],
+
+    // QUESTION 15
+
+    [
+        'Name something Jillian says to express appreciation.',
+        [
+            'Massive thank you!',
+            'Big thank you!',
+            'That’s amazing!',
+            'Love love love',
+            'Sending lots of uhm birthday wishes'
+        ]
+    ],
+
+    // QUESTION 16
+
+    [
+        'Name a Jillian-related nickname.',
+        [
+            'Dra Dra Jilly',
+            'Body guard',
+            'Favourite Student'
+        ]
+    ],
+
+    // QUESTION 17
+
+    [
+        'Name a university-related Jillian reference.',
+        ['Bond University', 'UQ Engineering Day']
+    ],
+
+    // QUESTION 18
+
+    [
+        'Name something Jillian says during an emotional moment.',
+        [
+            'I’m getting emotional..',
+            'Love love love',
+            'Mummy love you'
+        ]
+    ],
+
+    // QUESTION 19
+
+    [
+        'Name a chocolate-related Jillian reference.',
+        ['Crunchies', 'Cadbury Favourites']
+    ],
+
+    // QUESTION 20
+
+    [
+        'Name a doctor from the Jillian lore.',
+        [
+            'Dr Cate Campbell',
+            'Dr Peter Campbell',
+            'Dr Margie Bale'
+        ]
+    ],
+
+    // QUESTION 21
+
+    [
+        'Name a Jillian reference involving music.',
+        ['Olivia Dean', 'Olivia Dean Kid/Girl']
+    ],
+
+    // QUESTION 22
+
+    [
+        'Name a memorable Jillian-related outing.',
+        [
+            'Wet n Wild',
+            'Bagel Boys',
+            'UQ Engineering Day',
+            'Penny swimming',
+            'Kokoda',
+            'RE (Royal Exchange)',
+            'Picked up by friends',
+            'Christmas lunch with fam'
+        ]
+    ],
+
+    // QUESTION 23
+
+    [
+        'Name something Jillian says to encourage others.',
+        [
+            'We know it’s not easy',
+            'Let’s go week!',
+            'That’s amazing!'
+        ]
+    ],
+
+    // QUESTION 24
+
+    [
+        'Name a Jillian-related beauty or fashion item.',
+        [
+            'Mascara',
+            'Love bracelet',
+            'Ring',
+            'Dior Saddle Bag'
+        ]
+    ],
+
+    // QUESTION 25
+
+    [
+        'Name a Jillian reference involving another person.',
+        [
+            'My friend Claire',
+            'My cousin works at QASMT',
+            'Jill + Lulu',
+            'Dr Cate Campbell',
+            'Dr Peter Campbell',
+            'Dr Margie Bale',
+            'Andrew Bale',
+            'Beverley Higgens',
+            'The Bales',
+            'Body guard',
+            'Picked up by friends',
+            'Mummy love you',
+            'Favourite Student',
+            'Christmas lunch with fam',
+            'Sending lots of uhm birthday wishes'
+        ]
+    ],
+
+    // QUESTION 26
+
+    [
+        'Name a Jillian-related act of service.',
+        ['Service Captain', 'Blood donation vid']
+    ],
+
+    // QUESTION 27
+
+    [
+        'Name an unusual expression Jillian uses.',
+        [
+            'Wooza',
+            'Radadiyada',
+            'B-t dubs...',
+            'Hehehehehe',
+            'Oath'
+        ]
+    ],
+
+    // QUESTION 28
+
+    [
+        'Name a Jillian-related reference involving water.',
+        [
+            'Salmon',
+            'Wet n Wild',
+            'Penny swimming',
+            'Pump Water'
+        ]
+    ],
+
+    // QUESTION 29
+
+    [
+        'Name something Jillian has said about school or learning.',
+        [
+            'My cousin works at QASMT',
+            'I love the neuron!',
+            'Is IBL the meditation one?',
+            'Favourite Student'
+        ]
+    ],
+
+    // QUESTION 30
+
+    [
+        'Name a Jillian reference involving transport.',
+        ['706LJ6', 'Picked up by friends']
+    ],
+
+    // QUESTION 31
+
+    [
+        'Name a Jillian-related physical activity.',
+        [
+            'Cross Country',
+            'Penny swimming',
+            'Kokoda',
+            'Piggyback'
+        ]
+    ],
+
+    // QUESTION 32
+
+    [
+        'Name something Jillian might eat or drink.',
+        [
+            'Coffee',
+            'Pump Water',
+            'Salmon',
+            'Crunchies',
+            'Cadbury Favourites',
+            'Bagel Boys',
+            'Making dumplings',
+            'Coconut'
+        ]
+    ],
+
+    // QUESTION 33
+
+    [
+        'Name one of Jillian’s aunts or uncles.',
+        [
+            'Dr Margie Bale',
+            'Andrew Bale',
+            'The Bales'
+        ]
+    ],
+
+    // QUESTION 34
+
+    [
+        'Name a Jillian quote containing the word love.',
+        [
+            'I love the neuron!',
+            'Love love love',
+            'Mummy love you'
+        ]
+    ],
+
+    // QUESTION 35
+
+    [
+        'Name a Jillian reference involving friendship.',
+        [
+            'My friend Claire',
+            'Jill + Lulu',
+            'Picked up by friends'
+        ]
+    ],
+
+    // QUESTION 36
+
+    [
+        'Name a memorable Jillian reaction.',
+        [
+            'Wooza',
+            'I’m getting emotional..',
+            'Jaw drop',
+            'That’s amazing!',
+            'Wow wow wow',
+            'Hehehehehe'
+        ]
+    ],
+
+    // QUESTION 37
+
+    [
+        'Name a Jillian reference involving a business or brand.',
+        [
+            'Crunchies',
+            'Cadbury Favourites',
+            'Bagel Boys',
+            'Dior Saddle Bag',
+            'Pump Water'
+        ]
+    ],
+
+    // QUESTION 38
+
+    [
+        'Name a Jillian quote about personal values or challenges.',
+        [
+            'Speaking my mind even when I’m afraid to',
+            'We know it’s not easy'
+        ]
+    ],
+
+    // QUESTION 39
+
+    [
+        'Name a reference relating to Jillian’s family.',
+        [
+            'My cousin works at QASMT',
+            'Dr Cate Campbell',
+            'Dr Peter Campbell',
+            'Dr Margie Bale',
+            'Andrew Bale',
+            'Beverley Higgens',
+            'The Bales',
+            'Mummy love you',
+            'Christmas lunch with fam'
+        ]
+    ],
+
+    // QUESTION 40 — NEW BIRTHDAY VIDEO QUESTION
+
+    [
+        'Name something Jillian said while filming Emily’s birthday video.',
+        [
+            'Favourite Student',
+            'Any director’s notes?',
+            'Lovely long weekend',
+            'Sending lots of uhm birthday wishes'
+        ]
+    ],
+
+    // QUESTION 41 — FINAL QUESTION
+
+    [
+        'Name any Jillian reference.',
+        all.map(x => x.a)
+    ]
+];
+
+// ==========================================
+// ACCEPTED ALIASES AND AUTOCORRECTIONS
+// ==========================================
+
+const aliases = {
+
+    'Some snack to share!': [
+        'snack to share',
+        'some snacks to share',
+        'snacks'
+    ],
+
+    'Watch out for allergies!': [
+        'allergies',
+        'watch out allergies'
+    ],
+
+    'Brisbane Girls Grammar School (BGGS)': [
+        'bggs',
+        'brisbane girls grammar',
+        'girls grammar',
+        'grammar'
+    ],
+
+    'Pump Water': [
+        'pump',
+        'pump bottle',
+        'pump water bottle',
+        'water bottle'
+    ],
+
+    'Pink Coffee Cup': [
+        'pink cup',
+        'coffee cup',
+        'pink mug',
+        'pink coffee mug'
+    ],
+
+    'My friend Claire': [
+        'claire',
+        'friend claire',
+        'my friend clare',
+        'clare'
+    ],
+
+    'Speaking my mind even when I’m afraid to': [
+        'speaking my mind',
+        'speak my mind',
+        'speaking my mind even when afraid'
+    ],
+
+    'Massive thank you!': [
+        'massive thankyou',
+        'massive thanks'
+    ],
+
+    'Big thank you!': [
+        'big thankyou',
+        'big thanks'
+    ],
+
+    'Dra Dra Jilly': [
+        'dra dra',
+        'jilly',
+        'dradra'
+    ],
+
+    'I’m getting emotional..': [
+        'getting emotional',
+        'emotional'
+    ],
+
+    'Cows': ['cow'],
+
+    'B-t dubs...': [
+        'btw',
+        'bt dubs',
+        'btdubs',
+        'by the way'
+    ],
+
+    'Crunchies': [
+        'crunchie',
+        'crunchy'
+    ],
+
+    'Cadbury Favourites': [
+        'favourites',
+        'favorites',
+        'cadbury favorites'
+    ],
+
+    'Favourite Student': [
+        'fav student',
+        'fave student',
+        'favorite student',
+        'favourite',
+        'favorite'
+    ],
+
+    'Any director’s notes?': [
+        'director notes',
+        'directors notes',
+        'director note',
+        'any directors notes',
+        'any director notes'
+    ],
+
+    'Lovely long weekend': [
+        'long weekend',
+        'lovely weekend',
+        'have a lovely long weekend'
+    ],
+
+    'I love the neuron!': [
+        'neuron',
+        'love the neuron',
+        'neurons'
+    ],
+
+    'Wet n Wild': [
+        'wet and wild',
+        'wetnwild'
+    ],
+
+    'Bagel Boys': [
+        'bagel boy',
+        'bagels'
+    ],
+
+    '@_jilly_campbell': [
+        'jilly campbell',
+        'jillycampbell'
+    ],
+
+    'Jill + Lulu': [
+        'jillian and lulu',
+        'jill and lulu',
+        'jill lulu',
+        'lulu'
+    ],
+
+    'Blood donation vid': [
+        'blood donation',
+        'blood donation video',
+        'donating blood'
+    ],
+
+    'Love bracelet': [
+        'cartier bracelet',
+        'love bangle'
+    ],
+
+    'Dior Saddle Bag': [
+        'dior saddle',
+        'dior bag',
+        'saddle bag'
+    ],
+
+    'Bond University': [
+        'bond',
+        'bond uni'
+    ],
+
+    'UQ Engineering Day': [
+        'uq',
+        'engineering day',
+        'uq engineering'
+    ],
+
+    'Penny swimming': [
+        'penny',
+        'penny swim'
+    ],
+
+    'Olivia Dean Kid/Girl': [
+        'olivia dean kid',
+        'olivia dean girl'
+    ],
+
+    'Christmas lunch with fam': [
+        'christmas lunch',
+        'christmas with family',
+        'christmas lunch with family',
+        'family christmas',
+        'xmas lunch'
+    ],
+
+    'Sending lots of uhm birthday wishes': [
+        'birthday wishes',
+        'sending birthday wishes',
+        'sending lots of birthday wishes',
+        'sending lots of um birthday wishes',
+        'lots of birthday wishes',
+        'uhm birthday wishes'
+    ],
+
+    'Dr Cate Campbell': [
+        'cate',
+        'kate',
+        'dr cate',
+        'cate campbell',
+        'kate campbell'
+    ],
+
+    'Dr Peter Campbell': [
+        'peter',
+        'pete',
+        'dr peter',
+        'peter campbell'
+    ],
+
+    'Is IBL the meditation one?': [
+        'ibl',
+        'meditation',
+        'meditation one'
+    ],
+
+    'Dr Margie Bale': [
+        'margie',
+        'marg',
+        'dr margie',
+        'margie bale'
+    ],
+
+    'Andrew Bale': [
+        'andrew',
+        'andy'
+    ],
+
+    'Beverley Higgens': [
+        'beverley',
+        'beverly',
+        'bev',
+        'grandma',
+        'grandmother',
+        'jills grandma',
+        'jillians grandma',
+        'higgins',
+        'higgens',
+        'beverley higgins',
+        'beverly higgins'
+    ],
+
+    'The Bales': [
+        'bale',
+        'bales',
+        'bale family',
+        'the bale family'
+    ],
+
+    'Body guard': [
+        'bodyguard'
+    ],
+
+    'RE (Royal Exchange)': [
+        're',
+        'royal exchange'
+    ],
+
+    'Making dumplings': [
+        'dumplings',
+        'dumpling'
+    ],
+
+    'Picked up by friends': [
+        'friends picked her up',
+        'picked up',
+        'friends picking her up'
+    ],
+
+    'Coconut': [
+        'coco nut'
+    ],
+
+    'Jillandloop': [
+        'jillian and loop',
+        'jill and loop',
+        'jill loop'
+    ],
+
+    'Mummy love you': [
+        'mummy loves you',
+        'mommy loves you',
+        'mommy love you'
+    ]
+};
+
+// ==========================================
+// ANSWER MATCHING ENGINE
+// ==========================================
+
+function norm(text) {
+    return String(text)
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[^a-z0-9]/g, '');
+}
+
+function distance(a, b) {
+
+    let row = Array.from(
+        { length: b.length + 1 },
+        (_, i) => i
+    );
+
+    for (let i = 1; i <= a.length; i++) {
+
+        let previous = row[0];
+        row[0] = i;
+
+        for (let j = 1; j <= b.length; j++) {
+
+            let old = row[j];
+
+            row[j] = Math.min(
+                row[j] + 1,
+                row[j - 1] + 1,
+                previous + (a[i - 1] !== b[j - 1])
+            );
+
+            previous = old;
+        }
+    }
+
+    return row[b.length];
+}
+
+function match(raw, allowed) {
+
+    const input = norm(raw);
+
+    if (!input) return [];
+
+    const candidates = all
+        .filter(answer => allowed.includes(answer.a))
+        .map(answer => {
+
+            const names = [
+                answer.a,
+                ...(aliases[answer.a] || [])
+            ].map(norm);
+
+            const score = Math.max(
+                ...names.map(name => {
+
+                    // Exact answer or alias
+
+                    if (name === input) {
+                        return 100;
+                    }
+
+                    // Shortened answer
+
+                    if (
+                        input.length >= 4 &&
+                        name.includes(input)
+                    ) {
+                        return 85 + input.length / name.length;
+                    }
+
+                    // Minor spelling mistakes
+
+                    const d = distance(input, name);
+
+                    const tolerance =
+                        input.length >= 12 ? 3 :
+                        input.length >= 6 ? 2 :
+                        input.length >= 4 ? 1 : 0;
+
+                    if (
+                        tolerance > 0 &&
+                        d <= tolerance
+                    ) {
+                        return 75 - d;
+                    }
+
+                    return 0;
+                })
+            );
+
+            return { answer, score };
+        })
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+    if (!candidates.length) return [];
+
+    return candidates
+        .filter(x =>
+            x.score >= candidates[0].score - 0.05
+        )
+        .map(x => x.answer);
+}
+
+// ==========================================
+// GAME STATE
+// ==========================================
+
+const screen = document.querySelector('#screen');
+
+function esc(text) {
+
+    return String(text).replace(
+        /[&<>"']/g,
+        c => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[c]
+    );
+}
+
+let dive = [];
+let idx = 0;
+let total = 0;
+let history = [];
+let timer;
+let deadline;
+let locked = false;
+
+// ==========================================
+// HOME SCREEN
+// ==========================================
+
+function home() {
+
+    clearInterval(timer);
+
+    screen.innerHTML = `
+
+        <small>GAME FOR JESSICA AND ALINA HAHA... soz bro</small>
+
+        <h1>jillion.</h1>
+
+        <p>How deep does your Jillian knowledge go?</p>
+
+        <p class="muted">
+            7 questions · 25 seconds each
+            <br>
+            ${all.length} references · ${Q.length} questions
+        </p>
+
+        <button id="start">
+            Start your dive ↓
+        </button>
+
+        <div class="ranks">
+
+            ${tiers.map((tier, i) => `
+
+                <div class="tile"
+                     style="color:${colors[i]}">
+
+                    ${tier}
+
+                    <br>
+
+                    <strong>${depths[i]} m</strong>
+
+                </div>
+
+            `).join('')}
+
+        </div>
+
+        <button class="secondary" id="archive">
+            Answer archive
+        </button>
+    `;
+
+    document.querySelector('#start').onclick = start;
+
+    document.querySelector('#archive').onclick = archive;
+}
+
+// ==========================================
+// START A NEW DIVE
+// ==========================================
+
+function start() {
+
+    const pool = Q.slice(0, -1);
+
+    // Shuffle question bank
+
+    for (let i = pool.length - 1; i > 0; i--) {
+
+        const j = Math.floor(
+            Math.random() * (i + 1)
+        );
+
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    // Six random questions and one final question
+
+    dive = [
+        ...pool.slice(0, 6),
+        Q[Q.length - 1]
+    ];
+
+    idx = 0;
+    total = 0;
+    history = [];
+
+    question();
+}
+
+// ==========================================
+// QUESTION SCREEN
+// ==========================================
+
+function question() {
+
+    clearInterval(timer);
+
+    locked = false;
+
+    const q = dive[idx];
+
+    screen.innerHTML = `
+
+        <div class="stats">
+
+            <span>DIVE ${idx + 1}/7</span>
+
+            <span>${total.toLocaleString()} m</span>
+
+        </div>
+
+        <div class="bar">
+
+            <div class="fill"
+                 id="timebar"
+                 style="width:100%">
+            </div>
+
+        </div>
+
+        <div class="depth" id="clock">25</div>
+
+        <small>SECONDS REMAINING</small>
+
+        <h2>${esc(q[0])}</h2>
+
+        <form id="form">
+
+            <input
+                id="answer"
+                autocomplete="off"
+                placeholder="Type your answer…"
+                aria-label="Answer">
+
+            <button type="submit">
+                Submit answer
+            </button>
+
+        </form>
+
+        <button type="button"
+                class="secondary"
+                id="skip">
+
+            Skip
+
+        </button>
+        </p>
+    `;
+
+    document.querySelector('#form').onsubmit = e => {
+
+        e.preventDefault();
+
+        submit(document.querySelector('#answer').value);
+    };
+
+    document.querySelector('#skip').onclick = () => {
+
+        resolveAnswer('', null, 'Skipped');
+    };
+
+    document.querySelector('#answer').focus();
+
+    deadline = Date.now() + 25000;
+
+    timer = setInterval(() => {
+
+        const left = Math.max(
+            0,
+            deadline - Date.now()
+        );
+
+        document.querySelector('#clock').textContent =
+            Math.ceil(left / 1000);
+
+        document.querySelector('#timebar').style.width =
+            left / 250 + '%';
+
+        if (!left) {
+
+            resolveAnswer('', null, 'Time’s up');
+        }
+
+    }, 100);
+}
+
+// ==========================================
+// SUBMIT AND VALIDATE ANSWERS
+// ==========================================
+
+function submit(raw) {
+
+    if (locked) return;
+
+    if (Date.now() >= deadline) {
+
+        resolveAnswer('', null, 'Time’s up');
+
+        return;
+    }
+
+    const matches = match(
+        raw,
+        dive[idx][1]
+    );
+
+    // Ask for clarification when necessary
+
+    if (matches.length > 1) {
+
+        clearInterval(timer);
+
+        locked = true;
+
+        screen.innerHTML = `
+
+            <h2>Which reference did you mean?</h2>
+
+            <p class="muted">
+                We found multiple possible matches.
+            </p>
+
+            <div id="choices"></div>
+
+            <button class="secondary" id="cancel">
+                Skip
+            </button>
+        `;
+
+        const choices = document.querySelector('#choices');
+
+        matches.forEach(answer => {
+
+            const button = document.createElement('button');
+
+            button.textContent = answer.a;
+
+            button.onclick = () => {
+
+                locked = false;
+
+                resolveAnswer(raw, answer);
+            };
+
+            choices.append(button);
+        });
+
+        document.querySelector('#cancel').onclick = () => {
+
+            locked = false;
+
+            resolveAnswer(raw, null, 'Skipped');
+        };
+
+        return;
+    }
+
+    resolveAnswer(
+        raw,
+        matches[0] || null,
+        'Not recognised'
+    );
+}
+
+// ==========================================
+// ANSWER RESULT SCREEN
+// ==========================================
+
+function resolveAnswer(raw, answer, reason) {
+
+    if (locked) return;
+
+    locked = true;
+
+    clearInterval(timer);
+
+    const gain = answer
+        ? depths[answer.t]
+        : 0;
+
+    // Unlimited answer reuse is allowed.
+
+    total += gain;
+
+    history.push({
+        raw,
+        a: answer,
+        gain,
+        reason
+    });
+
+    screen.innerHTML = `
+
+        <div class="stats">
+
+            <span>DIVE ${idx + 1}/7</span>
+
+            <span>${total.toLocaleString()} m</span>
+
+        </div>
+
+        <div class="result">
+
+            <h2 style="color:${
+                answer
+                    ? colors[answer.t]
+                    : '#9bbdcd'
+            }">
+
+                ${
+                    answer
+                        ? tiers[answer.t]
+                        : esc(reason || 'No answer')
+                }
+
+            </h2>
+
+            <p>
+
+                ${esc(answer ? answer.a : raw || '')}
+
+            </p>
+
+            ${
+                answer &&
+                norm(raw) !== norm(answer.a)
+
+                ? `<small>
+                    Autocorrected from “${esc(raw)}”
+                   </small>`
+
+                : ''
+            }
+
+            <div class="depth">
+
+                +${gain} m
+
+            </div>
+
+        </div>
+
+        <p class="muted">
+
+            Total depth: ${total.toLocaleString()} m
+
+        </p>
+
+        <button id="next">
+
+            ${
+                idx === 6
+                    ? 'See results'
+                    : 'Dive deeper ↓'
+            }
+
+        </button>
+        </p>
+    `;
+
+    document.querySelector('#next').onclick = () => {
+
+        idx++;
+
+        if (idx === 7) {
+
+            finish();
+
+        } else {
+
+            question();
+        }
+    };
+}
+
+// ==========================================
+// FINAL RESULTS
+// ==========================================
+
+function finish() {
+
+    clearInterval(timer);
+
+    const emojis = [
+        '🟩',
+        '🟨',
+        '🟦',
+        '🟪',
+        '🩷',
+        '🌟'
+    ];
+
+    const scoreRow = history.map(
+        h => h.a ? emojis[h.a.t] : '⬛'
+    ).join('');
+
+    const score =
+
+        `Jillion 🌊\n` +
+        `${total.toLocaleString()} m\n` +
+        scoreRow;
+
+    screen.innerHTML = `
+
+        <small>DIVE COMPLETE</small>
+
+        <div class="depth">
+
+            ${total.toLocaleString()} m
+
+        </div>
+
+        <p>
+
+            ${
+                total >= 6000
+
+                ? 'One in a Krillion!'
+
+                : total >= 5000
+
+                ? 'Certified Jillian lore expert'
+
+                : total >= 3000
+
+                ? 'Deep-sea explorer'
+
+                : 'Keep diving!'
+            }
+
+        </p>
+
+        <p>${scoreRow}</p>
+
+        ${history.map((h, i) => `
+
+            <div class="review">
+
+                <span>
+
+                    ${i + 1}.
+
+                    ${esc(h.a ? h.a.a : h.raw || 'Skipped')}
+
+                    <br>
+
+                    <small>
+
+                        ${
+                            h.a
+                                ? tiers[h.a.t]
+                                : esc(h.reason || '')
+                        }
+
+                    </small>
+
+                </span>
+
+                <strong>${h.gain} m</strong>
+
+            </div>
+
+        `).join('')}
+
+        <button id="again">
+            Play again
+        </button>
+
+        <button class="secondary" id="share">
+            Copy score
+        </button>
+
+        <button class="secondary" id="home">
+            Home
+        </button>
+
+        <p id="status" role="status"></p>
+    `;
+
+    document.querySelector('#again').onclick = start;
+
+    document.querySelector('#home').onclick = home;
+
+    document.querySelector('#share').onclick = async () => {
+
+        try {
+
+            await navigator.clipboard.writeText(score);
+
+            document.querySelector('#status').textContent =
+                'Score copied!';
+
+        } catch {
+
+            document.querySelector('#status').textContent =
+                score;
+        }
+    };
+}
+
+// ==========================================
+// ANSWER ARCHIVE
+// ==========================================
+
+function archive() {
+
+    clearInterval(timer);
+
+    screen.innerHTML = `
+
+        <h2>Answer archive</h2>
+
+        <p class="muted">
+            ${all.length} references
+        </p>
+
+        ${bank.map((group, i) => `
+
+            <div class="tile"
+                 style="margin:10px 0;text-align:left">
+
+                <strong style="color:${colors[i]}">
+
+                    ${tiers[i]} · ${depths[i]} m
+
+                </strong>
+
+                <p>
+
+                    ${group.map(esc).join(' · ')}
+
+                </p>
+
+            </div>
+
+        `).join('')}
+
+        <button id="back">
+            Back to surface
+        </button>
+    `;
+
+    document.querySelector('#back').onclick = home;
+}
+
+// ==========================================
+// KEYBOARD CONTROLS
+// ==========================================
+
+document.addEventListener('keydown', e => {
+
+    if (
+        e.key !== 'Enter' ||
+        e.isComposing ||
+        e.repeat
+    ) {
+        return;
+    }
+
+    const answer = document.querySelector('#answer');
+
+    const next = document.querySelector('#next');
+
+    // Enter advances to the next question
+
+    if (next) {
+
+        e.preventDefault();
+
+        next.click();
+
+    // Enter submits the current answer
+
+    } else if (
+        answer &&
+        (
+            e.target === answer ||
+            e.target === document.body
+        )
+    ) {
+
+        e.preventDefault();
+
+        submit(answer.value);
+    }
+});
+
+// ==========================================
+// INITIALISE GAME
+// ==========================================
+
+home();
+
+</script>
+
+</body>
+</html>
